@@ -273,8 +273,9 @@ veth123: 8000 8 0 0 0 0 0 0 8000 8 0 0 0 0 0 0
     def test_psutil_windows_registry_cpu_model_wins(self):
         """本分支增强：Windows 下用注册表 ProcessorNameString 取代 Family/Model 编码。"""
         client = load_client("client-psutil.py")
-        with mock.patch.dict(client["get_cpu_model"].__globals__,
-                             {"_win_cpu_model": lambda: "12th Gen Intel(R) Core(TM) i9-12900H"}):
+        with mock.patch.object(client["sys"], "platform", "win32"), \
+                mock.patch.dict(client["get_cpu_model"].__globals__,
+                                {"_win_cpu_model": lambda: "12th Gen Intel(R) Core(TM) i9-12900H"}):
             self.assertEqual(client["get_cpu_model"](), "12th Gen Intel(R) Core(TM) i9-12900H")
 
 
@@ -397,7 +398,7 @@ veth123: 8000 8 0 0 0 0 0 0 8000 8 0 0 0 0 0 0
         client = load_client("client-psutil.py")
         boot_calls = []
         with mock.patch.object(client["psutil"], "boot_time",
-                               side_effect=lambda: boot_calls.append(1) or 1000.0):
+                               side_effect=lambda: boot_calls.append(1) or 1000.0, create=True):
             client["get_uptime"]()
             client["get_uptime"]()
         self.assertEqual(len(boot_calls), 1)
@@ -677,7 +678,7 @@ veth123: 8000 8 0 0 0 0 0 0 8000 8 0 0 0 0 0 0
             return {"奇怪网卡": types.SimpleNamespace(speed=0)}
 
         with mock.patch.object(client["sys"], "platform", "win"), \
-                mock.patch.object(client["psutil"], "net_if_stats", side_effect=fake_stats), \
+                mock.patch.object(client["psutil"], "net_if_stats", side_effect=fake_stats, create=True), \
                 mock.patch.dict(client_globals, {"_win_physical": {}, "_win_cache_clock": time.time(),
                                                  "_win_build_map": lambda: {}}):
             results = [client["is_virtual_nic"]("奇怪网卡") for _ in range(5)]
